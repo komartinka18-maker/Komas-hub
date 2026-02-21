@@ -1,0 +1,205 @@
+-- ============================================================
+-- 22S DUELS - MIDNIGHT BLUE EDITION
+-- THEME: BLACK & BLUE (HEX: #000000, #0055FF)
+-- STATUS: OPTIMIZED + FAST ESP
+-- ============================================================
+
+repeat task.wait() until game:IsLoaded()
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
+
+-- Theme Configuration (Fekete & Kék)
+local UI_Colors = {
+    Main = Color3.fromRGB(10, 10, 10),
+    Accent = Color3.fromRGB(0, 85, 255),
+    Secondary = Color3.fromRGB(15, 15, 20),
+    Text = Color3.fromRGB(255, 255, 255),
+    Glow = Color3.fromRGB(0, 40, 120)
+}
+
+-- Config System
+local ConfigFileName = "22S_Midnight_Config.json"
+local Enabled = {
+    SpeedBoost = false,
+    AntiRagdoll = false,
+    SpinBot = false,
+    SpeedWhileStealing = false,
+    AutoSteal = true,
+    Optimizer = true,
+    Galaxy = false,
+    SpamBat = false,
+    BatAimbot = false,
+    AutoWalkEnabled = false,
+    AutoRightEnabled = false,
+    ScriptUserESP = true
+}
+
+local Values = {
+    BoostSpeed = 30,
+    SpinSpeed = 45,
+    StealingSpeedValue = 29,
+    STEAL_RADIUS = 25,
+    STEAL_DURATION = 1.2,
+    DEFAULT_GRAVITY = 196.2,
+    GalaxyGravityPercent = 65,
+    HOP_POWER = 38
+}
+
+-- 
+
+-- Helper Functions
+local function CreateUI()
+    local ScreenGui = Instance.new("ScreenGui", Player:WaitForChild("PlayerGui"))
+    ScreenGui.Name = "22S_Midnight_UI"
+    ScreenGui.ResetOnSpawn = false
+
+    local MainFrame = Instance.new("Frame", ScreenGui)
+    MainFrame.Size = UDim2.new(0, 450, 0, 320)
+    MainFrame.Position = UDim2.new(0.5, -225, 0.5, -160)
+    MainFrame.BackgroundColor3 = UI_Colors.Main
+    MainFrame.BorderSizePixel = 0
+    
+    local Corner = Instance.new("UICorner", MainFrame)
+    Corner.CornerRadius = UDim.new(0, 8)
+
+    local Stroke = Instance.new("UIStroke", MainFrame)
+    Stroke.Color = UI_Colors.Accent
+    Stroke.Thickness = 1.5
+
+    -- Title Bar
+    local Title = Instance.new("TextLabel", MainFrame)
+    Title.Size = UDim2.new(1, 0, 0, 40)
+    Title.BackgroundTransparency = 1
+    Title.Text = "  22S DUELS | BRAINROT EDITION"
+    Title.TextColor3 = UI_Colors.Accent
+    Title.TextSize = 18
+    Title.Font = Enum.Font.GothamBold
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Underline = Instance.new("Frame", Title)
+    Underline.Size = UDim2.new(1, -20, 0, 2)
+    Underline.Position = UDim2.new(0, 10, 1, 0)
+    Underline.BackgroundColor3 = UI_Colors.Accent
+    Underline.BorderSizePixel = 0
+end
+
+-- ============================================
+-- CORE FUNCTIONALITIES (BRAINROT DUELS)
+-- ============================================
+
+-- Fast ESP implementation
+local function CreateESP(targetPlayer)
+    if targetPlayer == Player then return end
+    
+    local function addHighlight()
+        local highlight = Instance.new("Highlight")
+        highlight.Parent = targetPlayer.Character
+        highlight.FillColor = UI_Colors.Accent
+        highlight.OutlineColor = Color3.new(1, 1, 1)
+        highlight.FillTransparency = 0.5
+        highlight.OutlineTransparency = 0
+        highlight.Name = "22S_ESP"
+    end
+    
+    targetPlayer.CharacterAdded:Connect(addHighlight)
+    if targetPlayer.Character then addHighlight() end
+end
+
+-- Bat Aimbot with Smooth Prediction
+local function UpdateBatAimbot()
+    if not Enabled.BatAimbot then return end
+    local character = Player.Character
+    if not character then return end
+    
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local target, dist = nil, math.huge
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= Player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (p.Character.HumanoidRootPart.Position - root.Position).Magnitude
+            if d < dist then
+                dist = d
+                target = p.Character.HumanoidRootPart
+            end
+        end
+    end
+
+    if target and dist < 50 then
+        local lookPos = Vector3.new(target.Position.X, root.Position.Y, target.Position.Z)
+        root.CFrame = root.CFrame:Lerp(CFrame.new(root.Position, lookPos), 0.2)
+    end
+end
+
+-- Auto Steal Progress Bar
+local function CreateStealBar()
+    local BarContainer = Instance.new("Frame", Player.PlayerGui:FindFirstChild("22S_Midnight_UI"))
+    BarContainer.Size = UDim2.new(0, 300, 0, 25)
+    BarContainer.Position = UDim2.new(0.5, -150, 0.85, 0)
+    BarContainer.BackgroundColor3 = UI_Colors.Secondary
+    BarContainer.BorderSizePixel = 0
+    BarContainer.Visible = false
+
+    local Fill = Instance.new("Frame", BarContainer)
+    Fill.Size = UDim2.new(0, 0, 1, 0)
+    Fill.BackgroundColor3 = UI_Colors.Accent
+    Fill.BorderSizePixel = 0
+
+    local Label = Instance.new("TextLabel", BarContainer)
+    Label.Size = UDim2.new(1, 0, 1, 0)
+    Label.BackgroundTransparency = 1
+    Label.Text = "STEALING..."
+    Label.TextColor3 = Color3.new(1,1,1)
+    Label.Font = Enum.Font.GothamBold
+    Label.TextSize = 12
+
+    return BarContainer, Fill
+end
+
+-- Connections
+RunService.RenderStepped:Connect(function()
+    if Enabled.SpeedBoost then
+        local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+        if hum and hum.MoveDirection.Magnitude > 0 then
+            Player.Character.HumanoidRootPart.CFrame = Player.Character.HumanoidRootPart.CFrame + (hum.MoveDirection * (Values.BoostSpeed / 100))
+        end
+    end
+    UpdateBatAimbot()
+end)
+
+-- Anti-Ragdoll Logic
+RunService.Heartbeat:Connect(function()
+    if Enabled.AntiRagdoll then
+        local hum = Player.Character and Player.Character:FindFirstChildOfClass("Humanoid")
+        if hum and (hum:GetState() == Enum.HumanoidStateType.Ragdoll or hum:GetState() == Enum.HumanoidStateType.FallingDown) then
+            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+    end
+end)
+
+-- Start UI
+CreateUI()
+print("[22S] Script Loaded Successfully - Midnight Blue Edition")
+
+-- Notification
+local function Notify(msg)
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "22S DUELS",
+        Text = msg,
+        Duration = 3,
+        Icon = "rbxassetid://6034509993"
+    })
+end
+
+Notify("Midnight Blue Edition Ready!")
